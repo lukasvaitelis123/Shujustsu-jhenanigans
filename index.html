@@ -1,0 +1,566 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shujustsu Jhenanigans</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b16;color:white;font-family:Arial;overflow:hidden}
+canvas{display:block}
+button{cursor:pointer;font-weight:bold}
+.screen{
+ position:fixed;inset:0;z-index:10;background:#0b1020;
+ display:flex;flex-direction:column;align-items:center;
+ justify-content:center;text-align:center;padding:20px;overflow:auto
+}
+h1{color:#a78bfa;font-size:clamp(32px,7vw,60px);margin:5px}
+.subtitle{color:#cbd5e1}
+#characters,#stages{
+ display:grid;grid-template-columns:repeat(2,minmax(130px,210px));
+ gap:12px;margin:20px 0
+}
+.choice{
+ background:#202943;color:white;border:2px solid #64748b;
+ border-radius:12px;padding:18px 10px;min-height:85px
+}
+.choice.selected{border:3px solid #a78bfa;background:#39305e}
+.choice small{display:block;margin-top:7px;color:#cbd5e1}
+.mainbtn{
+ background:#8b5cf6;color:white;border:0;border-radius:10px;
+ padding:15px 35px;font-size:17px
+}
+#hud{position:fixed;top:12px;left:12px;z-index:3;pointer-events:none}
+#name{font-size:20px;font-weight:bold;text-shadow:0 2px 5px black}
+#healthOuter{width:180px;height:12px;background:#333;margin-top:7px}
+#health{height:100%;width:100%;background:#65df85}
+#moves{font-size:12px;color:#ddd;margin-top:5px}
+#controls{
+ position:fixed;bottom:18px;left:0;right:0;z-index:4;
+ display:flex;justify-content:space-between;align-items:end;
+ padding:0 18px;pointer-events:none
+}
+#stick{
+ width:115px;height:115px;border-radius:50%;
+ background:#ffffff25;border:2px solid #ffffff70;
+ position:relative;pointer-events:auto;touch-action:none
+}
+#knob{
+ width:43px;height:43px;border-radius:50%;
+ background:#ffffffb0;position:absolute;left:34px;top:34px
+}
+.actions{display:grid;grid-template-columns:repeat(2,65px);gap:8px;pointer-events:auto}
+.actions button{
+ height:57px;border-radius:50%;border:1px solid #ffffff70;
+ background:#553b9b;color:white;font-size:11px;touch-action:manipulation
+}
+#hint{
+ position:fixed;bottom:3px;left:0;right:0;text-align:center;
+ color:#aaa;font-size:11px;pointer-events:none
+}
+#overload{
+ display:none;position:fixed;inset:0;z-index:20;
+ background:#090014;text-align:center;overflow:hidden
+}
+#purpleDots{position:absolute;inset:0;pointer-events:none}
+.purpleDot{position:absolute;font-size:25px;animation:purpleFall 1.4s linear forwards}
+@keyframes purpleFall{
+ from{transform:translateY(-60px) rotate(0deg)}
+ to{transform:translateY(110vh) rotate(360deg)}
+}
+#lagText{position:relative;margin-top:25vh;color:#d6a2ff;text-shadow:0 0 15px purple}
+#fakeBSOD{
+ display:none;position:fixed;inset:0;z-index:30;
+ background:#0878c9;color:white;padding:10%;
+ font-family:Arial;overflow:auto
+}
+#fakeBSOD h1{color:white;font-size:65px;font-weight:normal}
+#fakeBSOD button{padding:13px 25px;border:0;border-radius:5px}
+#restartScreen{
+ display:none;position:fixed;inset:0;z-index:40;
+ background:#050505;color:white;text-align:center;
+ align-items:center;justify-content:center;flex-direction:column
+}
+</style>
+</head>
+<body>
+
+<div id="menu" class="screen">
+ <h1>SHUJUSTSU JHENANIGANS</h1>
+ <p class="subtitle">Choose your completely legitimate sorcerer.</p>
+ <div id="characters">
+  <button class="choice selected" data-id="yuji">
+   THE SINGLE MAN<small>Yuji</small>
+  </button>
+  <button class="choice" data-id="gojo">
+   THE WEAKEST<small>Gojo</small>
+  </button>
+  <button class="choice" data-id="megumi">
+   GUY WHO ABUSES ANIMALS<small>Megumi</small>
+  </button>
+  <button class="choice" data-id="sukuna">
+   SERVANT OF THE CURSE<small>Sukuna</small>
+  </button>
+ </div>
+ <button class="mainbtn" id="toStages">CONTINUE</button>
+</div>
+
+<div id="stageMenu" class="screen" style="display:none">
+ <h1>SELECT STAGE</h1>
+ <div id="stages">
+  <button class="choice" data-stage="1">STAGE 1<small>The Dummy</small></button>
+  <button class="choice" data-stage="2">STAGE 2<small>The Rent Collector</small></button>
+  <button class="choice" data-stage="3">STAGE 3<small>Colonel Cluck</small></button>
+  <button class="choice" data-stage="4">STAGE 4<small>CHUCHINGTON</small></button>
+ </div>
+ <button class="mainbtn" id="play">ENTER ARENA</button>
+ <p class="subtitle">WASD to move · Space to jump · F to attack · R for special</p>
+</div>
+
+<div id="hud">
+ <div id="name">THE SINGLE MAN</div>
+ <div id="healthOuter"><div id="health"></div></div>
+ <div id="moves">PUNCH · BLACK FLASH · DIVERGENT</div>
+ <div id="enemyName" style="margin-top:12px"></div>
+</div>
+
+<div id="controls">
+ <div id="stick"><div id="knob"></div></div>
+ <div class="actions">
+  <button id="attack">PUNCH</button>
+  <button id="special">SPECIAL</button>
+  <button id="jump">JUMP</button>
+  <button id="dash">DASH</button>
+  <button id="weak">WEAK MOVE</button>
+ </div>
+</div>
+<div id="hint">WASD · SPACE · F · R · Drag to rotate camera</div>
+
+<div id="overload">
+ <div id="purpleDots"></div>
+ <div id="lagText">
+  <h1>HOLLOW PURPLE OVERLOAD</h1>
+  <h2 id="fakeFPS">FPS: 2</h2>
+  <p>CONNECTION UNSTABLE</p>
+  <p>CHUCHINGTON IS SPAMMING HOLLOW PURPLE</p>
+ </div>
+</div>
+
+<div id="fakeBSOD">
+ <h1>:(</h1>
+ <h2>YOUR DEVICE RAN INTO A PROBLEM</h2>
+ <p>CHUCHINGTON HAS OVERLOADED THE GAME.</p>
+ <p>100% complete</p>
+ <p>ERROR CODE : HOLLOW_PURPLE_ATTACK</p>
+ <button onclick="restartGame()">RESTART GAME</button>
+</div>
+
+<div id="restartScreen">
+ <h2>RESTARTING...</h2>
+ <p>Returning to the beginning of Shujustsu Jhenanigans</p>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+const data={
+ yuji:{name:"THE SINGLE MAN",moves:["PUNCH","BLACK FLASH","DIVERGENT","MILDLY ANNOYING TAP"],body:0x542d39,accent:0xff8caa},
+ gojo:{name:"THE WEAKEST",moves:["INFINITY","PURPLE","BLUE","SLIGHTLY VISIBLE"],body:0x292d45,accent:0x9e6aff},
+ megumi:{name:"GUY WHO ABUSES ANIMALS",moves:["SHADOW","SUMMON","BEAST","BORROWED PIGEON"],body:0x171b29,accent:0x343f69},
+ sukuna:{name:"SERVANT OF THE CURSE",moves:["SLASH","CLEAVE","DESTRUCTION","TINY PAPER CUT"],body:0x601d32,accent:0xe84a55}
+};
+
+let selected="yuji",stage=1,playing=false,triggered=false;
+let player,enemy,enemyHealth=100,playerHealth=100;
+let cameraYaw=0,jumping=false,jumpVelocity=0;
+let cooldown=0,joystick={x:0,y:0};
+const keys={};
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x10182d);
+scene.fog=new THREE.Fog(0x10182d,25,65);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,100);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x39415f,2));
+const light=new THREE.DirectionalLight(0xffffff,2);
+light.position.set(5,12,7);scene.add(light);
+
+const floor=new THREE.Mesh(
+ new THREE.PlaneGeometry(45,45),
+ new THREE.MeshStandardMaterial({color:0x29334b})
+);
+floor.rotation.x=-Math.PI/2;floor.position.y=-.1;scene.add(floor);
+const grid=new THREE.GridHelper(45,45,0x7183a8,0x46516a);
+grid.position.y=-.08;scene.add(grid);
+
+function wall(x,z,sx,sz){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,3,sz),
+ new THREE.MeshStandardMaterial({color:0x343e5a}));
+ m.position.set(x,1.4,z);scene.add(m);
+}
+wall(0,-22,45,1);wall(0,22,45,1);
+wall(-22,0,1,45);wall(22,0,1,45);
+
+function makeCharacter(bodyColor,accentColor,size=1){
+ const group=new THREE.Group();
+ const bodyMat=new THREE.MeshStandardMaterial({color:bodyColor});
+ const accentMat=new THREE.MeshStandardMaterial({color:accentColor});
+ function part(w,h,d,mat,x,y,z){
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  mesh.position.set(x,y,z);group.add(mesh);
+ }
+ part(.9,1.2,.5,bodyMat,0,1.3,0);
+ part(.65,.65,.65,accentMat,0,2.25,0);
+ part(.28,.95,.3,bodyMat,-.65,1.35,0);
+ part(.28,.95,.3,bodyMat,.65,1.35,0);
+ part(.32,.9,.35,accentMat,-.25,.45,0);
+ part(.32,.9,.35,accentMat,.25,.45,0);
+ group.scale.setScalar(size);
+ return group;
+}
+
+player=makeCharacter(data[selected].body,data[selected].accent);
+scene.add(player);
+
+function chooseCharacter(id){
+ selected=id;
+ const d=data[id];
+ player.children[0].material.color.setHex(d.body);
+ player.children[1].material.color.setHex(d.accent);
+ document.getElementById("name").textContent=d.name;
+ document.getElementById("moves").textContent=d.moves.join(" · ");
+ document.getElementById("attack").textContent=d.moves[0];
+ document.getElementById("special").textContent=d.moves[1];
+ document.querySelectorAll("#characters .choice").forEach(b=>
+  b.classList.toggle("selected",b.dataset.id===id));
+}
+document.querySelectorAll("#characters .choice").forEach(b=>
+ b.onclick=()=>chooseCharacter(b.dataset.id));
+
+document.getElementById("toStages").onclick=()=>{
+ document.getElementById("menu").style.display="none";
+ document.getElementById("stageMenu").style.display="flex";
+};
+
+document.querySelectorAll("#stages .choice").forEach(b=>{
+ b.onclick=()=>{
+  stage=Number(b.dataset.stage);
+  document.querySelectorAll("#stages .choice").forEach(x=>x.classList.remove("selected"));
+  b.classList.add("selected");
+ };
+});
+
+function clearEnemy(){
+ if(enemy){scene.remove(enemy);enemy=null;}
+}
+function setupStage(){
+ clearEnemy();
+ player.position.set(0,0,5);
+ playerHealth=100;enemyHealth=100;
+ document.getElementById("health").style.width="100%";
+ const names={
+  1:"THE DUMMY",
+  2:"THE RENT COLLECTOR",
+  3:"COLONEL CLUCK",
+  4:"CHUCHINGTON"
+ };
+ document.getElementById("enemyName").textContent="OPPONENT: "+names[stage];
+
+ if(stage===1)enemy=makeCharacter(0x555555,0xff5555);
+ if(stage===2)enemy=makeCharacter(0x32415b,0xe0b65e,1.3);
+ if(stage===3)enemy=makeChicken();
+ if(stage===4)enemy=makeCharacter(0x321050,0x9d36ff,1.5);
+ enemy.position.set(0,0,-7);
+ scene.add(enemy);
+}
+
+function makeChicken(){
+ const group=new THREE.Group();
+ const feather=new THREE.MeshStandardMaterial({color:0xe7a52b});
+ const beak=new THREE.MeshStandardMaterial({color:0xff6c23});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(1,16,16),feather);
+ body.scale.set(1,.9,.8);body.position.y=1.3;group.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.55,16,16),feather);
+ head.position.set(0,2.2,0);group.add(head);
+ const nose=new THREE.Mesh(new THREE.ConeGeometry(.25,.5,8),beak);
+ nose.rotation.x=Math.PI/2;nose.position.set(0,2.1,.55);group.add(nose);
+ const comb=new THREE.Mesh(new THREE.SphereGeometry(.2,8,8),new THREE.MeshStandardMaterial({color:0xff3333}));
+ comb.position.set(0,2.8,0);group.add(comb);
+ return group;
+}
+
+document.getElementById("play").onclick=()=>{
+ document.getElementById("stageMenu").style.display="none";
+ document.getElementById("controls").style.display="flex";
+ setupStage();playing=true;
+};
+
+function updateHealth(){
+ document.getElementById("health").style.width=Math.max(0,playerHealth)+"%";
+}
+function attack(){
+ if(!playing||triggered||cooldown>0)return;
+ cooldown=.35;
+ player.scale.z=1.3;
+ setTimeout(()=>player.scale.z=1,130);
+
+ const distance=player.position.distanceTo(enemy.position);
+ if(distance<4){
+  if(stage===4){chuchingtonOverload();return;}
+  enemyHealth-=20;
+  if(enemyHealth<=0)nextStage();
+ }
+}
+function special(){
+ if(!playing||triggered||cooldown>0)return;
+ cooldown=.6;
+ const orb=new THREE.Mesh(
+  new THREE.SphereGeometry(.65,16,16),
+  new THREE.MeshBasicMaterial({color:data[selected].accent})
+ );
+ orb.position.copy(player.position);orb.position.y=1.5;scene.add(orb);
+ const direction=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw));
+ let life=0;
+ function travel(){
+  if(!playing||triggered){scene.remove(orb);return;}
+  orb.position.addScaledVector(direction,.35);
+  life++;
+  if(life<35)requestAnimationFrame(travel);
+  else{
+   scene.remove(orb);
+   if(enemy&&orb.position.distanceTo(enemy.position)<3){
+    if(stage===4)chuchingtonOverload();
+    else{enemyHealth-=15;if(enemyHealth<=0)nextStage();}
+   }
+  }
+ }
+ travel();
+}
+function jump(){
+ if(playing&&!jumping){jumping=true;jumpVelocity=.19;}
+}
+function dash(){
+ if(!playing||triggered)return;
+ player.position.x+=Math.sin(cameraYaw)*1.5;
+ player.position.z+=Math.cos(cameraYaw)*1.5;
+}
+function weakAbility(){
+ if(!playing)return;
+ const messages={
+  yuji:"YUJI HAS ANNOYED THE ENEMY.",
+  gojo:"GOJO HAS BECOME SLIGHTLY VISIBLE.",
+  megumi:"A PIGEON HAS BEEN BORROWED.",
+  sukuna:"A VERY SMALL PAPER CUT."
+ };
+ alert(messages[selected]);
+}
+
+document.getElementById("attack").onclick=attack;
+document.getElementById("special").onclick=special;
+document.getElementById("jump").onclick=jump;
+document.getElementById("dash").onclick=dash;
+document.getElementById("weak").onclick=weakAbility;
+
+function nextStage(){
+ playing=false;
+ document.getElementById("stageMenu").style.display="flex";
+ document.getElementById("enemyName").textContent="STAGE CLEARED!";
+}
+
+
+function chuchingtonOverload(){
+ if(triggered)return;
+ triggered=true;
+ playing=false;
+
+ const screen=document.getElementById("overload");
+ const dots=document.getElementById("purpleDots");
+ const text=document.getElementById("lagText");
+
+ screen.style.display="block";
+ dots.innerHTML="";
+
+ text.innerHTML=`
+  <h1>🟣 HOLLOW PURPLE 🟣</h1>
+  <h2>FPS: 1</h2>
+  <h2>CONNECTION UNSTABLE</h2>
+  <p>CHUCHINGTON HAS ACTIVATED SYSTEM OVERLOAD</p>
+ `;
+
+ // A huge visual wall of purple dots.
+ const batchSize=180;
+ const batches=18;
+ let batch=0;
+
+ const dotTimer=setInterval(()=>{
+  for(let i=0;i<batchSize;i++){
+   const dot=document.createElement("div");
+   dot.textContent="🟣";
+   dot.style.position="absolute";
+   dot.style.left=Math.random()*100+"%";
+   dot.style.top=Math.random()*100+"%";
+   dot.style.fontSize=(12+Math.random()*28)+"px";
+   dot.style.opacity=.5+Math.random()*.5;
+   dot.style.transform=`rotate(${Math.random()*360}deg)`;
+   dots.appendChild(dot);
+  }
+
+  batch++;
+
+  if(batch>=batches){
+   clearInterval(dotTimer);
+   setTimeout(showBSOD,2500);
+  }
+ },100);
+}
+
+function showBSOD(){
+ document.getElementById("overload").style.display="none";
+ document.getElementById("fakeBSOD").style.display="block";
+}
+window.restartGame=function(){
+ document.getElementById("fakeBSOD").style.display="none";
+ document.getElementById("overload").style.display="none";
+ document.getElementById("restartScreen").style.display="flex";
+ setTimeout(()=>{
+  document.getElementById("restartScreen").style.display="none";
+  document.getElementById("menu").style.display="flex";
+  document.getElementById("stageMenu").style.display="none";
+  document.getElementById("controls").style.display="flex";
+  document.getElementById("purpleDots").innerHTML="";
+  triggered=false;playing=false;stage=1;
+  cooldown=0;cameraYaw=0;
+  chooseCharacter("yuji");
+  setupStage();
+  document.querySelectorAll("#stages .choice").forEach(b=>
+   b.classList.toggle("selected",b.dataset.stage==="1"));
+ },1800);
+};
+
+// Keyboard
+addEventListener("keydown",e=>{
+ keys[e.code]=true;
+ if(e.code==="Space"){e.preventDefault();jump();}
+ if(e.code==="KeyF")attack();
+ if(e.code==="KeyR")special();
+});
+addEventListener("keyup",e=>keys[e.code]=false);
+
+// Joystick
+const stick=document.getElementById("stick");
+const knob=document.getElementById("knob");
+let stickPointer=null;
+stick.addEventListener("pointerdown",e=>{
+ stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);updateStick(e);
+});
+stick.addEventListener("pointermove",e=>{
+ if(e.pointerId===stickPointer)updateStick(e);
+});
+function updateStick(e){
+ const r=stick.getBoundingClientRect();
+ let x=e.clientX-(r.left+r.width/2);
+ let y=e.clientY-(r.top+r.height/2);
+ const limit=36,length=Math.hypot(x,y);
+ if(length>limit){x=x/length*limit;y=y/length*limit;}
+ joystick.x=x/limit;joystick.y=y/limit;
+ knob.style.left=(34+x)+"px";knob.style.top=(34+y)+"px";
+}
+function resetStick(){
+ stickPointer=null;joystick={x:0,y:0};
+ knob.style.left="34px";knob.style.top="34px";
+}
+stick.addEventListener("pointerup",resetStick);
+stick.addEventListener("pointercancel",resetStick);
+
+// Camera
+let dragging=false,lastX=0;
+renderer.domElement.addEventListener("pointerdown",e=>{
+ dragging=true;lastX=e.clientX;
+});
+addEventListener("pointerup",()=>dragging=false);
+addEventListener("pointermove",e=>{
+ if(dragging){cameraYaw-=(e.clientX-lastX)*.006;lastX=e.clientX;}
+});
+
+function animate(){
+ requestAnimationFrame(animate);
+ if(playing&&!triggered){
+  let x=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joystick.x;
+  let z=(keys.KeyW?1:0)-(keys.KeyS?1:0)-joystick.y;
+  const len=Math.hypot(x,z);
+  if(len>1){x/=len;z/=len;}
+  const forward=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw));
+  const right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));
+  player.position.addScaledVector(forward,z*.12);
+  player.position.addScaledVector(right,x*.12);
+
+  if(jumping){
+   player.position.y+=jumpVelocity;
+   jumpVelocity-=.009;
+   if(player.position.y<=0){player.position.y=0;jumping=false;jumpVelocity=0;}
+  }
+  player.position.x=THREE.MathUtils.clamp(player.position.x,-19,19);
+  player.position.z=THREE.MathUtils.clamp(player.position.z,-19,19);
+  if(cooldown>0)cooldown-=.016;
+
+  // Chuchington starts the overload on contact.
+  if(stage===4&&player.position.distanceTo(enemy.position)<2.3){
+   chuchingtonOverload();
+  }
+
+  // Basic enemy approach for stages 2 and 3.
+  if(stage===2||stage===3){
+   const dir=new THREE.Vector3().subVectors(player.position,enemy.position);
+   dir.y=0;
+   if(dir.length()>2.5)enemy.position.addScaledVector(dir.normalize(),.018);
+   else{
+    playerHealth-=.035;
+    updateHealth();
+   }
+  }
+
+  // Chuchington's purple attacks are visual projectiles.
+  if(stage===4&&!triggered){
+   if(Math.random()<.035){
+    const orb=new THREE.Mesh(
+     new THREE.SphereGeometry(.35,10,10),
+     new THREE.MeshBasicMaterial({color:0x9b35ff})
+    );
+    orb.position.copy(enemy.position);orb.position.y=1.5;
+    scene.add(orb);
+    const dir=new THREE.Vector3().subVectors(player.position,orb.position).normalize();
+    let life=0;
+    function purpleTravel(){
+     if(triggered){scene.remove(orb);return;}
+     orb.position.addScaledVector(dir,.18);life++;
+     if(life<45)requestAnimationFrame(purpleTravel);
+     else scene.remove(orb);
+    }
+    purpleTravel();
+   }
+  }
+
+  const offset=new THREE.Vector3(
+   -Math.sin(cameraYaw)*8,5,-Math.cos(cameraYaw)*8
+  );
+  camera.position.copy(player.position).add(offset);
+  camera.lookAt(player.position.x,player.position.y+1,player.position.z);
+ }
+ renderer.render(scene,camera);
+}
+setupStage();
+animate();
+
+addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
+
